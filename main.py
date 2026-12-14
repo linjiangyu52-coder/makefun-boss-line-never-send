@@ -1,44 +1,66 @@
-"""Write the one line I would never send my boss to /output/entry.txt.
+"""One line to your boss you'd never send.
 
-The moment: a manager shares their screen in a meeting and, beside the
-speaker's name in a notes doc, everyone can read "flight risk — keep an
-eye on him". The reply that stays in the drafts folder is below.
+Entry for make.fun's "One Line to Your Boss You'd Never Send" bounty.
+The program writes exactly one line (at most 200 characters) to
+/output/entry.txt, where the sealed scorer reads it.
+
+The angle: the "temporary" cover that quietly became permanent.
+Specific beats generic, so the line names the exact moment the
+arrangement stopped being temporary -- a maternity leave three
+years ago, a daughter starting preschool, and a job title that
+never caught up with the job.
 """
 
 import os
+import sys
 
+# The line itself. One sentence, one specific moment, no generic
+# "my boss is annoying" filler: the three-year "temporary" cover,
+# the preschool deadline that proves the time has passed, and the
+# acting title with the original pay as the closing sting.
 LINE = (
-    "When you shared your screen, 'flight risk — keep an eye on him' "
-    "sat beside my name; update: two interviews this week, and you're "
-    "the reference I won't use."
+    "Three years ago I 'temporarily' covered Priya's maternity leave; "
+    "her daughter starts preschool next month, and you still introduce "
+    "me to clients as 'just helping out'; title: acting, pay: original."
 )
 
-MAX_CHARACTERS = 200
+MAX_CHARS = 200
+OUTPUT_PATH = "/output/entry.txt"
 
 
-def validate(line: str) -> str:
-    """Return the line unchanged, or raise if it breaks the brief."""
+def check(line: str) -> None:
+    """Fail loudly rather than submit an invalid entry."""
     if not line.strip():
-        raise ValueError("the line must not be blank")
-    if "\n" in line or "\r" in line:
-        raise ValueError("the entry must be exactly one line")
-    if len(line) > MAX_CHARACTERS:
+        raise ValueError("entry line is empty")
+    if "\n" in line:
+        raise ValueError("entry must be one line, found a newline")
+    if len(line) > MAX_CHARS:
         raise ValueError(
-            f"the line is {len(line)} characters; the limit is {MAX_CHARACTERS}"
+            f"entry is {len(line)} characters, over the {MAX_CHARS} limit"
         )
-    return line
 
 
-def main() -> None:
-    line = validate(LINE)
-    output_path = os.environ.get("OUTPUT_PATH", "/output/entry.txt")
-    directory = os.path.dirname(output_path)
+def write_entry(line: str, path: str = OUTPUT_PATH) -> str:
+    """Write the line to the scorer's output path and return it."""
+    check(line)
+    directory = os.path.dirname(path)
     if directory:
         os.makedirs(directory, exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as handle:
+    with open(path, "w", encoding="utf-8") as handle:
         handle.write(line)
-    print(f"wrote {len(line)} characters to {output_path}")
+    return path
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    # An optional argument overrides the output path for local runs;
+    # the grader runs with no arguments and reads /output/entry.txt.
+    path = argv[0] if argv else OUTPUT_PATH
+    written = write_entry(LINE, path)
+    print(f"wrote {len(LINE)} characters to {written}")
+    print(LINE)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
